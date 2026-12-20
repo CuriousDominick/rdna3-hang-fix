@@ -26,24 +26,34 @@ There may be more. Every hang report with a named draw either confirms one of th
 
 ## The fix (VIctory Bogdy)
 
-Everything is in [`fix/`](fix) and in the zip on the **Releases** page:
+Download the latest zip from **[Releases](../../releases)**. It has two versions:
 
-- `psohook.dll`: a bogdy mod that turns conservative raster off on the one pipeline above (`PSOHOOK_MODE=cons0`).
-- 13 replacement pixel shaders in two versions:
-  - **no-drop** (most stable): the dither drop is removed. Objects pop between detail levels instead of fading.
-  - **dissolve**: keeps the smooth fade by rejecting pixels with depth instead of `discard`. Far fewer hangs than stock, but not zero.
+- **nodrop** (recommended, most stable): the dither drop is removed. Objects pop between detail levels instead of fading.
+- **dissolve**: keeps the smooth fade by rejecting pixels with depth instead of `discard`. Far fewer hangs than stock, but not zero.
+
+Both include `psohook.dll`, a bogdy mod that turns conservative raster off on the one power-line pipeline above.
+It's on by default; no environment variable needed (`PSOHOOK_MODE=off` turns it off).
 
 Unlike skip lists (`LARP_SKIP_PIPELINES=...`), this doesn't stop anything from drawing, so no walls,
 fences or street lamps go missing.
 
-### Install
-1. Close the game.
-2. Download the zip from **Releases** and extract it anywhere.
-3. Double-click **`Install.bat`**, then choose `1` no-drop, `2` dissolve or `3` uninstall.
-   Run it again any time to switch. It installs into every bogdy version it finds (old build and `launcher\versions\*`).
-4. Run it again after every bogdy update.
+### Install (drag and drop)
+1. Close the game, then download the zip from **[Releases](../../releases)** and extract it.
+2. Open your bogdy folder (the one with `victory-amd.exe`). Press **Win+R** and paste:
+   - v3.0.0: `%LOCALAPPDATA%\VIctoryBogdy\launcher\versions\v3.0.0`
+   - Old build: `%LOCALAPPDATA%\VIctoryBogdy`
+3. From the version you picked (`nodrop` or `dissolve`), copy the **`mods`** and **`shader-replace-amd`** folders
+   into your bogdy folder and choose **Replace the files in the destination**. You should end up with:
+   - `mods\psohook.dll`
+   - `shader-replace-amd\` with the 13 `.pixel.dxil` files
+4. Start the game. `psohook.log` appears next to `victory-amd.exe` and should say `cons0=1`.
 
-Details, checks and checksums: [fix/README.md](fix/README.md).
+**Switch versions:** copy the other version's `shader-replace-amd` folder over yours.
+**Uninstall:** delete `mods\psohook.dll` and the 13 shader files.
+**After a bogdy update:** copy the files into the new version's folder too (each version has its own).
+**Used the old installer or a `version.dll` copy?** Delete that `version.dll` next to `victory-amd.exe`.
+
+The older installer (`Install.bat`) is still in [`fix/`](fix) if you prefer it. Details and checksums: [fix/README.md](fix/README.md).
 
 ### Other builds (untested)
 The installer only knows bogdy's folder layout so far, and **nothing here has been tested on other builds yet**.
