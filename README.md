@@ -48,10 +48,10 @@ fences or street lamps go missing.
    - `shader-replace-amd\` with the 13 `.pixel.dxil` files
 4. Start the game. `psohook.log` appears next to `victory-amd.exe` and should say `cons0=1`.
 
-**Switch versions:** copy the other version's `shader-replace-amd` folder over yours.
-**Uninstall:** delete `mods\psohook.dll` and the 13 shader files.
-**After a bogdy update:** copy the files into the new version's folder too (each version has its own).
-**Used the old installer or a `version.dll` copy?** Delete that `version.dll` next to `victory-amd.exe`.
+- **Switch versions:** copy the other version's `shader-replace-amd` folder over yours.
+- **Uninstall:** delete `mods\psohook.dll` and the 13 shader files.
+- **After a bogdy update:** copy the files into the new version's folder too (each version has its own).
+- **Used the old installer or a `version.dll` copy?** Delete that `version.dll` next to `victory-amd.exe`.
 
 The older installer (`Install.bat`) is still in [`fix/`](fix) if you prefer it. Details and checksums: [fix/README.md](fix/README.md).
 
