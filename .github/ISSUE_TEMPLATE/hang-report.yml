@@ -1,0 +1,96 @@
+name: GPU hang / driver timeout report
+description: The game freezes and crashes on an RX 7000 (RDNA3) card.
+title: "[Hang] <build> <card> <where it happened>"
+labels: ["hang report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The most useful thing you can attach is a log from a hang **with crash reports (DRED) on**, collected with `Collect-Logs.bat` from this repo. See the README if you haven't set that up.
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - VIctory Bogdy (old build)
+        - VIctory Bogdy v3.x
+        - larp
+        - vodka-rdna
+        - jaxe
+        - Darner
+        - Other (say below)
+    validations:
+      required: true
+  - type: input
+    id: build_version
+    attributes:
+      label: Build version
+      placeholder: e.g. v3.0.0, 1.4.1-pre.4
+    validations:
+      required: true
+  - type: input
+    id: card
+    attributes:
+      label: Graphics card and driver
+      placeholder: e.g. RX 7900 XT 20 GB, Adrenalin 26.12.1
+    validations:
+      required: true
+  - type: dropdown
+    id: fix
+    attributes:
+      label: Which fix do you have installed?
+      options:
+        - None
+        - Full fix, no-drop shaders
+        - Full fix, dissolve shaders
+        - cons0 hook only
+        - A skip list (LARP_SKIP_PIPELINES or similar)
+        - Other (say below)
+    validations:
+      required: true
+  - type: dropdown
+    id: dred
+    attributes:
+      label: Were crash reports (DRED) on?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: error
+    attributes:
+      label: What happened?
+      options:
+        - Freeze, then crash (DEVICE_HUNG / 0x887A0006 / 0x887A0005)
+        - Freeze ~20 s, then crash at larp-image+0x23cf683
+        - Black screen / driver reset
+        - Other (describe below)
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where and when
+      description: What were you doing, and how long into the session? Mission, place, vehicle, day/night. Does it happen at the same spot every time?
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: Draw named in the crash report (if any)
+      description: Look for "indirect [mesh ..., pixel ...]" or "mesh [mesh ..., pixel ...]" at the stopped command. "no marker" is fine too.
+      placeholder: e.g. mesh 4e12d1e7c112dfc2, pixel a5650efaef2741c6
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Drag the zip from Collect-Logs.bat here.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Settings you changed, things you already tried, screenshots of visual problems.
