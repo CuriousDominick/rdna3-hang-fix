@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How to turn on crash reports (DRED) and collect logs
+    url: https://github.com/CuriousDominick/rdna3-hang-fix#reporting-a-hang
+    about: Read this first; a report with a named draw is the one that finds the next shader.
