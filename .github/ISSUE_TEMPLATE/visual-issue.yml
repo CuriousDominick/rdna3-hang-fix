@@ -1,0 +1,32 @@
+name: Visual problem with the fix
+description: Something looks wrong with the fix installed (pop-in, missing or flickering objects, thick wires).
+title: "[Visual] <what looks wrong>"
+labels: ["visual"]
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Build and version
+    validations:
+      required: true
+  - type: dropdown
+    id: fix
+    attributes:
+      label: Which version of the fix?
+      options:
+        - No-drop
+        - Dissolve
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What looks wrong, and where
+      description: Screenshots help a lot. If you can, compare with the fix uninstalled (run Install.bat, option 3).
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (optional)
+      description: The zip from Collect-Logs.bat.
