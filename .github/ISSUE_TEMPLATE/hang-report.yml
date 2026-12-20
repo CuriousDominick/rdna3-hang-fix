@@ -40,7 +40,7 @@ body:
     attributes:
       label: Which fix do you have installed?
       options:
-        - None
+        - No fix installed
         - Full fix, no-drop shaders
         - Full fix, dissolve shaders
         - cons0 hook only
