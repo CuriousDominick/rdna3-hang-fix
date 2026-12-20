@@ -10,9 +10,10 @@ This repo collects the fixes and the reports in one place.
 
 Unofficial, not made by any build's devs. Remove it once your build ships its own fix.
 
-> **Status (Dec 20, 2026): the fix is tested on VIctory Bogdy only** (old build and v3.0.0, RX 7900 XT).
-> The hang causes below show up on every build, but the files have not been tested on larp, vodka-rdna,
-> jaxe or Darner yet. If you try them on another build, please report back either way.
+> **Status (Dec 20, 2026):**
+> - **VIctory Bogdy** (old build and v3.0.0, RX 7900 XT): full fix tested (psohook + shader replacements).
+> - **vodka-rdna 1.5.0-pre.2:** the shader replacements tested and working (drag and drop into `shader-replace`). psohook is **not** tested there (it only runs in bogdy).
+> - **larp, jaxe, Darner:** not tested yet. If you try it on another build, please report back either way.
 
 ## What causes the hangs (so far)
 
@@ -55,8 +56,8 @@ fences or street lamps go missing.
 
 The older installer (`Install.bat`) is still in [`fix/`](fix) if you prefer it. Details and checksums: [fix/README.md](fix/README.md).
 
-### Other builds (untested)
-The installer only knows bogdy's folder layout so far, and **nothing here has been tested on other builds yet**.
+### Other builds
+The shader replacements are **confirmed working on vodka-rdna 1.5.0-pre.2** (one tester so far). Everything else below is untested.
 
 - **larp / vodka-rdna:** they load replacement shaders from a `shader-replace` folder next to `vodka.exe`
   (or the folder in `LARP_SHADER_REPLACE`), with the same file names as bogdy (`<hash>.pixel.dxil`).
