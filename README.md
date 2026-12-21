@@ -12,7 +12,7 @@ Unofficial, not made by any build's devs. Remove it once your build ships its ow
 
 > **Status (Dec 20, 2026):**
 > - **VIctory Bogdy** (old build and v3.0.0, RX 7900 XT): full fix tested (psohook + shader replacements).
-> - **vodka-rdna 1.5.0-pre.2:** the shader replacements tested and working (drag and drop into `shader-replace`). psohook is **not** tested there (it only runs in bogdy).
+> - **vodka-rdna 1.5.0-pre.2:** full fix tested (drag and drop into `shader-replace`). psohook is tested there.
 > - **larp, jaxe, Darner:** not tested yet. If you try it on another build, please report back either way.
 
 ## What causes the hangs (so far)
