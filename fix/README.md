@@ -36,7 +36,9 @@ Installed somewhere else? Run `install.ps1 -Path "X:\your\VIctoryBogdy"`.
 **After every bogdy update, run it again**: each version has its own folders.
 
 ## Check it works
-- `psohook.log` next to the running `victory-amd.exe` should show `cons0=1` and
+- `psohook.log` next to the running `victory-amd.exe` should show `cons0=1`, one of
+  `D3D12CreateDevice import found and hooked` (older bogdy) or `D3D12CreateDevice hooked in ...\d3d12.dll`
+  (bogdy 3.4+, which loads d3d12 at runtime), then `hooked device: CreatePipelineState=yes` and
   `modified pipeline created -> 0x00000000`.
 - The newest runtime log should list `shader replaced hash="..."` lines:
   ```
@@ -63,12 +65,19 @@ RX 7900 XT, Adrenalin 26.12.1 (32.0.32031.5009), Windows 11 25H2.
   still being tested.
 
 ## Files and checksums
-- `psohook.dll` SHA-256 `a505ab49bd471ae17074a0b6f60b12dc27a7126852b8cea187ea7f663935758a`.
+- `psohook.dll` SHA-256 `ad2021a349e4ef0d57c7d4ce3b4ded1e16df4afa3bedd7642ef16b21b8bc436e`.
   Source in `src/`; build it yourself:
   `x86_64-w64-mingw32-gcc -shared -O2 -o psohook.dll psohook.c version.def -static-libgcc`
 - Shaders: 271a87c54ac648a5, b5640b1075483a54, 6590393ed93ff071, ef111e39488b7561,
   794198ca2f7c9b67, 1b76a3859a228436, 26319e68357cef57, 89069e131eabee03, 35625827a266650a,
   d5bd4e47430e3b15, 04c03f1fbca6e95a, b8df138593588098, a5650efaef2741c6.
   Checksums in `SHA256SUMS.txt`.
+
+## Changes
+- **1.3:** works on bogdy 3.4+. Those builds don't import `D3D12CreateDevice` (they load d3d12.dll at runtime),
+  so the import patch found nothing. psohook now keeps the import patch for older builds and otherwise
+  hooks `d3d12.dll!D3D12CreateDevice` itself; the hook removes itself once the device is hooked. If d3d12.dll
+  was already loaded before psohook, it makes one throwaway device to hook the shared device vtable.
+  Nothing else changed (same pipelines, same cons0 fix).
 
 Unofficial, not made by the bogdy devs. Remove it once bogdy ships a fix.

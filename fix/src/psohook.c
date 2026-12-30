@@ -311,8 +311,49 @@ static HRESULT WINAPI hook_create_lib(void *dev, const void *blob, SIZE_T len, c
   return hr;
 }
 
-static HRESULT WINAPI hook_create_dev(void *adapter, int level, const GUID *riid, void **out) {
+static HRESULT WINAPI hook_create_dev(void *adapter, int level, const GUID *riid, void **out);
+#define hook_create_dev_entry hook_create_dev
+
+// ---------------------------------------------------------------- inline hook on d3d12.dll!D3D12CreateDevice
+// Used when the exe does not import D3D12CreateDevice (newer bogdy builds load d3d12.dll at runtime and look it
+// up with GetProcAddress). The first 12 bytes of the export are replaced by "mov rax, hook; jmp rax".
+// To call the original, the bytes are put back under a lock and the call is made. Once a device has been
+// created and its vtable hooked, the export is left restored (later devices share the hooked vtable);
+// until then the jump is put back after each call.
+static CRITICAL_SECTION g_inl_cs;
+static uint8_t *g_inl_target;
+static uint8_t g_inl_orig[12];
+static volatile int g_inl_on;
+
+static void inl_write(const uint8_t *bytes) {
+  DWORD prot;
+  VirtualProtect(g_inl_target, sizeof g_inl_orig, PAGE_EXECUTE_READWRITE, &prot);
+  memcpy(g_inl_target, bytes, sizeof g_inl_orig);
+  VirtualProtect(g_inl_target, sizeof g_inl_orig, prot, &prot);
+  FlushInstructionCache(GetCurrentProcess(), g_inl_target, sizeof g_inl_orig);
+}
+static void inl_jump_bytes(uint8_t *b, void *to) {
+  b[0] = 0x48; b[1] = 0xB8;                      // mov rax, imm64
+  memcpy(b + 2, &to, 8);
+  b[10] = 0xFF; b[11] = 0xE0;                    // jmp rax
+}
+
+static HRESULT call_real_create_dev(void *adapter, int level, const GUID *riid, void **out) {
+  if (!g_inl_on) return real_create_dev(adapter, level, riid, out);
+  EnterCriticalSection(&g_inl_cs);
+  inl_write(g_inl_orig);
   HRESULT hr = real_create_dev(adapter, level, riid, out);
+  if (!(SUCCEEDED(hr) && out && *out)) {   // no device came back (a support probe with out == NULL, or a failure): re-arm
+    uint8_t jmp[12];
+    inl_jump_bytes(jmp, (void *)hook_create_dev_entry);
+    inl_write(jmp);
+  } else g_inl_on = 0;                     // hook_create_dev hooks this device's vtable next; later devices share it
+  LeaveCriticalSection(&g_inl_cs);
+  return hr;
+}
+
+static HRESULT WINAPI hook_create_dev(void *adapter, int level, const GUID *riid, void **out) {
+  HRESULT hr = call_real_create_dev(adapter, level, riid, out);
   logf_("D3D12CreateDevice -> 0x%08lx", (unsigned long)hr);
   if (SUCCEEDED(hr) && out && *out && !real_create_ps) {
     void *o1 = patch_slot(*out, 47, (void *)hook_create_ps);  // ID3D12Device2::CreatePipelineState
@@ -324,7 +365,7 @@ static HRESULT WINAPI hook_create_dev(void *adapter, int level, const GUID *riid
   return hr;
 }
 
-// patch the exe's import of d3d12.dll!D3D12CreateDevice
+// patch the exe's import of d3d12.dll!D3D12CreateDevice (older bogdy builds)
 static int patch_iat(void) {
   uint8_t *base = (uint8_t *)GetModuleHandleW(NULL);
   IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
@@ -347,6 +388,48 @@ static int patch_iat(void) {
     }
   }
   return 0;
+}
+
+// d3d12.dll was already loaded when psohook came in, so the game may have its device already: make a
+// throwaway device through the hooked export (on a thread, never under the loader lock). Its vtable is the
+// runtime's and is shared by every device in the process, the game's included.
+static DWORD WINAPI late_device_thread(void *arg) {
+  (void)arg;
+  static const GUID iid_dev = {0x189819f1, 0x1db6, 0x4b57, {0xbe, 0x54, 0x18, 0x21, 0x33, 0x9b, 0x85, 0xf7}};
+  if (real_create_ps) return 0;                      // the game's own device got there first
+  void *dev = NULL;
+  HRESULT hr = ((create_dev_t)(void *)g_inl_target)(NULL, 0xb000 /* 11_0 */, &iid_dev, &dev);
+  logf_("throwaway device for the vtable hook -> 0x%08lx", (unsigned long)hr);
+  if (SUCCEEDED(hr) && dev) {
+    typedef ULONG (WINAPI *release_t)(void *);
+    ((release_t)(*(void ***)dev)[2])(dev);
+  }
+  return 0;
+}
+
+// nothing imports it: hook the export itself, so any way of getting to it (GetProcAddress included) lands here
+static int hook_export(void) {
+  int already = GetModuleHandleW(L"d3d12.dll") != NULL;
+  HMODULE d3d = LoadLibraryW(L"d3d12.dll");          // the same search order the game uses
+  if (!d3d) { logf_("d3d12.dll could not be loaded (%lu)", (unsigned long)GetLastError()); return 0; }
+  uint8_t *fn = (uint8_t *)GetProcAddress(d3d, "D3D12CreateDevice");
+  if (!fn) { logf_("d3d12.dll has no D3D12CreateDevice export"); return 0; }
+  wchar_t dp[MAX_PATH]; GetModuleFileNameW(d3d, dp, MAX_PATH);
+  InitializeCriticalSection(&g_inl_cs);
+  g_inl_target = fn;
+  memcpy(g_inl_orig, fn, sizeof g_inl_orig);
+  real_create_dev = (create_dev_t)(void *)fn;
+  g_inl_on = 1;
+  uint8_t jmp[12];
+  inl_jump_bytes(jmp, (void *)hook_create_dev);
+  inl_write(jmp);
+  logf_("D3D12CreateDevice hooked in %ls at %p (first bytes %02x %02x %02x %02x)", dp, (void *)fn,
+        g_inl_orig[0], g_inl_orig[1], g_inl_orig[2], g_inl_orig[3]);
+  if (already) {
+    logf_("d3d12.dll was already loaded before psohook: hooking the device vtable with a throwaway device");
+    CreateThread(NULL, 0, late_device_thread, NULL, 0, NULL);
+  }
+  return 1;
 }
 
 static DWORD WINAPI summary_thread(void *arg) {
@@ -374,7 +457,10 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID res) {
     logf_("psohook loaded into %ls", exe);
     read_modes();
     if (patch_iat()) logf_("D3D12CreateDevice import found and hooked");
-    else logf_("D3D12CreateDevice import NOT found (the program may load it another way)");
+    else {
+      logf_("D3D12CreateDevice is not imported (newer bogdy loads d3d12.dll at runtime): hooking d3d12.dll directly");
+      if (!hook_export()) logf_("could not hook D3D12CreateDevice: the fix is NOT active");
+    }
     CreateThread(NULL, 0, summary_thread, NULL, 0, NULL);
   }
   return TRUE;

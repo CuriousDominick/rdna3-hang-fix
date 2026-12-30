@@ -12,6 +12,8 @@ Unofficial, not made by any build's devs. Remove it once your build ships its ow
 
 > **Status (Dec 20, 2026):**
 > - **VIctory Bogdy** (old build and v3.0.0, RX 7900 XT): full fix tested (psohook + shader replacements).
+> - **VIctory Bogdy 3.4 and newer:** these load d3d12 at runtime, so psohook before 1.3 logged
+>   `D3D12CreateDevice import NOT found` and did nothing. **RDNA-FIX-1.3** hooks d3d12.dll directly. Please report back.
 > - **vodka-rdna 1.5.0-pre.2:** full fix tested (drag and drop into `shader-replace`). psohook is tested there.
 > - **larp, jaxe, Darner:** not tested yet. If you try it on another build, please report back either way.
 
@@ -41,18 +43,21 @@ fences or street lamps go missing.
 ### Install (drag and drop)
 1. Close the game, then download the zip from **[Releases](../../releases)** and extract it.
 2. Open your bogdy folder (the one with `victory-amd.exe`). Press **Win+R** and paste:
-   - v3.0.0: `%LOCALAPPDATA%\VIctoryBogdy\launcher\versions\v3.0.0`
+   - v3.0.0: `%LOCALAPPDATA%\VIctoryBogdy\launcher\versions\v3.0.0` (newer versions: same path with their version number)
    - Old build: `%LOCALAPPDATA%\VIctoryBogdy`
 3. From the version you picked (`nodrop` or `dissolve`), copy the **`mods`** and **`shader-replace-amd`** folders
    into your bogdy folder and choose **Replace the files in the destination**. You should end up with:
    - `mods\psohook.dll`
    - `shader-replace-amd\` with the 13 `.pixel.dxil` files
-4. Start the game. `psohook.log` appears next to `victory-amd.exe` and should say `cons0=1`.
+4. Start the game. `psohook.log` appears next to `victory-amd.exe` and should say `cons0=1`, then either
+   `D3D12CreateDevice import found and hooked` (older bogdy) or `D3D12CreateDevice hooked in ...d3d12.dll` (3.4+),
+   then `hooked device: CreatePipelineState=yes`.
 
 - **Switch versions:** copy the other version's `shader-replace-amd` folder over yours.
 - **Uninstall:** delete `mods\psohook.dll` and the 13 shader files.
 - **After a bogdy update:** copy the files into the new version's folder too (each version has its own).
 - **Used the old installer or a `version.dll` copy?** Delete that `version.dll` next to `victory-amd.exe`.
+- **On bogdy 3.4+ and your log says `import NOT found`?** That's psohook 1.2 or older: replace `mods\psohook.dll` with the one from 1.3.
 
 The older installer (`Install.bat`) is still in [`fix/`](fix) if you prefer it. Details and checksums: [fix/README.md](fix/README.md).
 
